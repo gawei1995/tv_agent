@@ -1,0 +1,49 @@
+//@version=6
+// Single-US-equity alert strategy. strategy.entry/close are simulated by
+// TradingView's Broker Emulator only; this script never places real orders.
+// Parameters are frozen; change them in Signal Desk and regenerate this script.
+// Internal engine slippage setting: 2 bps. Pine's tick-based slippage is omitted.
+// Configure this path in the TradingView Create Alert dialog:
+// /hooks/tradingview/[redacted]
+strategy("SMA Cross Alert (20/50)", overlay=true, pyramiding=0, calc_on_every_tick=false, process_orders_on_close=false, initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=95, commission_type=strategy.commission.percent, commission_value=0.05)
+
+string schemaId = "tv.signal.v1"
+string strategyId = "sma_cross_v1"
+string configHash = "sha256:40c3bea7548daec3258272b9f3746e7d838f0e93aad589bfa17382b4fa43f1e0"
+string expectedSymbol = "NASDAQ:AAPL"
+string expectedTimeframe = "D"
+int fastLength = 20
+int slowLength = 50
+
+bool contextMatches = syminfo.tickerid == expectedSymbol and timeframe.period == expectedTimeframe and syminfo.type == "stock"
+if barstate.isfirst and not contextMatches
+    runtime.error("Expected stock chart " + expectedSymbol + " @ " + expectedTimeframe)
+
+float fastSma = ta.sma(close, fastLength)
+float slowSma = ta.sma(close, slowLength)
+plot(fastSma, "Fast SMA", color=color.orange)
+plot(slowSma, "Slow SMA", color=color.blue)
+
+jsonEscape(string value) =>
+    string escaped = str.replace_all(value, "\\", "\\\\")
+    escaped := str.replace_all(escaped, "\"", "\\\"")
+    escaped := str.replace_all(escaped, "\n", "\\n")
+    escaped := str.replace_all(escaped, "\r", "\\r")
+    escaped := str.replace_all(escaped, "\t", "\\t")
+    escaped
+
+emitAlert(string eventType) =>
+    string sourceEventId = configHash + ":" + strategyId + ":" + syminfo.tickerid + ":" + timeframe.period + ":" + str.tostring(time) + ":" + eventType
+    string message = "{\"schema\":\"" + jsonEscape(schemaId) + "\",\"source_event_id\":\"" + jsonEscape(sourceEventId) + "\",\"strategy_id\":\"" + jsonEscape(strategyId) + "\",\"config_hash\":\"" + jsonEscape(configHash) + "\",\"symbol\":\"" + jsonEscape(syminfo.tickerid) + "\",\"timeframe\":\"" + jsonEscape(timeframe.period) + "\",\"bar_time\":" + str.tostring(time) + ",\"event_type\":\"" + jsonEscape(eventType) + "\",\"price_hint\":" + str.tostring(close, format.mintick) + "}"
+    alert(message, alert.freq_once_per_bar_close)
+
+bool enterLong = contextMatches and barstate.isconfirmed and ta.crossover(fastSma, slowSma)
+bool exitLong = contextMatches and barstate.isconfirmed and ta.crossunder(fastSma, slowSma)
+
+if enterLong
+    strategy.entry("LONG", strategy.long, comment="Broker Emulator only")
+    emitAlert("ENTRY_LONG")
+
+if exitLong and strategy.position_size > 0
+    strategy.close("LONG", comment="Broker Emulator only")
+    emitAlert("EXIT_LONG")

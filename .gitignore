@@ -216,3 +216,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Signal Desk local state and machine-specific Codex configuration
+.runtime/
+.codex/config.toml
+
+# Accidental nested checkout of this repository
+/tv_agent/

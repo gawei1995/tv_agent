@@ -1,0 +1,22 @@
+[mcp_servers.tv_agent]
+command = "/absolute/path/to/tv_agent/.venv/bin/python"
+args = ["-m", "app.mcp_server"]
+cwd = "/absolute/path/to/tv_agent"
+enabled = true
+required = false
+startup_timeout_sec = 10
+tool_timeout_sec = 60
+default_tools_approval_mode = "writes"
+enabled_tools = [
+  "get_status",
+  "preview_backtest",
+  "get_pine_script",
+  "list_alerts",
+  "update_active_strategy",
+]
+
+[mcp_servers.tv_agent.env]
+TV_AGENT_DB_PATH = "/absolute/path/to/tv_agent/.runtime/tv_agent.db"
+
+[mcp_servers.tv_agent.tools.update_active_strategy]
+approval_mode = "prompt"

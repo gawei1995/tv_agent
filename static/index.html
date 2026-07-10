@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="单一美股 TradingView 兼容离线回测、Pine 与报警 MVP">
+    <title>Signal Desk · 单一美股策略 Agent</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#config-form">跳到策略配置</a>
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Signal Desk 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Signal Desk</strong><small>TradingView Alert Agent</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="service-status" class="status-pill"><span class="status-dot"></span><span id="service-status-text">正在连接</span></span>
+        <span class="safe-pill">仅报警 · 下单禁用</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="overview">
+        <div>
+          <p class="eyebrow">SINGLE-US-EQUITY SANDBOX</p>
+          <h1>把策略信号，变成<br><span>可验证的报警。</span></h1>
+          <p class="hero-copy">本地端只做单一美股离线回测、Pine 配置和报警 Inbox，不连接实时行情。实时监控由你在 TradingView 创建的 Alert 完成；所有成交均为模拟，系统不会创建真实订单。</p>
+        </div>
+        <div class="hero-state">
+          <span>当前回测标的</span>
+          <strong id="hero-symbol">—</strong>
+          <div><span id="trend-badge" class="trend neutral">载入中</span><small id="as-of">—</small></div>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <article class="panel chart-panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">OFFLINE SNAPSHOT</p>
+              <h2 id="chart-title">离线价格与均线</h2>
+            </div>
+            <div class="legend" aria-label="图表图例">
+              <span><i class="line close"></i>收盘价</span>
+              <span><i class="line fast"></i>快线</span>
+              <span><i class="line slow"></i>慢线</span>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="price-chart" aria-label="价格和均线图" aria-describedby="latest-state signal-table">图表数据可在最新状态和回测信号表中读取。</canvas></div>
+          <div class="chart-footer">
+            <span id="data-source">确定性示例行情</span>
+            <span id="bar-count">— 根 K 线</span>
+          </div>
+        </article>
+
+        <aside class="panel config-panel">
+          <div class="panel-head compact">
+            <div><p class="section-kicker">STRATEGY</p><h2>策略配置</h2></div>
+            <span id="config-state" class="version">载入中</span>
+          </div>
+          <form id="config-form">
+            <div class="form-row">
+              <label class="field">美股代码<input id="symbol" name="symbol" value="NASDAQ:AAPL" autocomplete="off" maxlength="80" pattern="(?:NASDAQ|NYSE|AMEX):[A-Z][A-Z0-9.-]*" aria-describedby="symbol-help" required></label>
+              <label class="field">TradingView 周期<input id="timeframe" name="timeframe" value="D" autocomplete="off" maxlength="24" required></label>
+            </div>
+            <div class="form-row">
+              <label class="field">快线周期<input id="fast-period" type="number" min="1" max="2000" step="1" required></label>
+              <label class="field">慢线周期<input id="slow-period" type="number" min="2" max="5000" step="1" required></label>
+            </div>
+            <div class="form-row">
+              <label class="field">初始资金<input id="initial-capital" type="number" min="1" step="any" required></label>
+              <label class="field">币种<input id="currency" value="USD" readonly aria-readonly="true" required></label>
+            </div>
+            <div class="form-row">
+              <label class="field">仓位比例 %<input id="position-pct" type="number" min="0.01" max="100" step="any" required></label>
+              <label class="field">手续费 bps<input id="commission-bps" type="number" min="0" max="1000" step="any" required></label>
+            </div>
+            <label class="field wide">滑点 bps<input id="slippage-bps" type="number" min="0" max="1000" step="any" required></label>
+            <button id="run-backtest" class="primary-button" type="submit"><span>运行回测</span><b aria-hidden="true">→</b></button>
+          </form>
+          <div class="upload-zone">
+            <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+            <button id="upload-button" class="text-button" type="button">上传单一美股 CSV</button>
+            <button id="reset-data" class="text-button muted" type="button">恢复示例数据</button>
+            <small id="symbol-help">仅支持 NASDAQ、NYSE、AMEX 前缀；TradingView 内还会校验资产类型为 stock。</small>
+            <small id="upload-status">必需列：timestamp, open, high, low, close, volume, symbol, timeframe</small>
+          </div>
+        </aside>
+      </section>
+
+      <section class="metrics" aria-label="回测指标">
+        <article class="metric"><span>策略收益</span><strong id="metric-return">—</strong><small id="metric-final">期末权益 —</small></article>
+        <article class="metric"><span>最大回撤</span><strong id="metric-drawdown">—</strong><small>基于逐日权益曲线</small></article>
+        <article class="metric"><span>完整交易</span><strong id="metric-trades">—</strong><small id="metric-win-rate">胜率 —</small></article>
+        <article class="metric"><span>回测信号</span><strong id="metric-alerts">—</strong><small id="metric-exposure">持仓暴露 —</small></article>
+      </section>
+
+      <section class="details-grid">
+        <article class="panel equity-panel">
+          <div class="panel-head compact"><div><p class="section-kicker">EQUITY</p><h2>模拟权益曲线</h2></div><span id="buy-hold" class="comparison">买入持有 —</span></div>
+          <div class="equity-wrap"><canvas id="equity-chart" aria-label="模拟权益曲线" aria-describedby="metric-return metric-drawdown">权益摘要可在策略收益和最大回撤指标中读取。</canvas></div>
+        </article>
+
+        <article class="panel latest-panel" id="latest-state">
+          <div class="panel-head compact"><div><p class="section-kicker">SNAPSHOT STATE</p><h2>快照状态</h2></div></div>
+          <dl class="state-list">
+            <div><dt>最新收盘</dt><dd id="latest-close">—</dd></div>
+            <div><dt>快线 / 慢线</dt><dd id="latest-averages">—</dd></div>
+            <div><dt>模拟持仓</dt><dd id="latest-position">—</dd></div>
+            <div><dt>最近信号</dt><dd id="latest-signal">—</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <section class="panel signals-panel">
+        <div class="panel-head">
+          <div><p class="section-kicker">BACKTEST SIGNALS</p><h2>回测信号</h2></div>
+          <span class="subtle">历史信号不会触发或补发 TradingView Alert</span>
+        </div>
+        <div class="table-wrap">
+          <table id="signal-table">
+            <caption class="sr-only">按时间列出的 SMA 交叉回测信号及模拟执行状态</caption>
+            <thead><tr><th scope="col">时间</th><th scope="col">事件</th><th scope="col">收盘提示价</th><th scope="col">快线 / 慢线</th><th scope="col">模拟执行</th><th scope="col">状态</th></tr></thead>
+            <tbody id="signals-body"><tr><td colspan="6" class="empty">正在载入…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="integration-grid">
+        <article class="panel code-panel">
+          <div class="panel-head compact">
+            <div><p class="section-kicker">PINE SCRIPT V6</p><h2>TradingView 策略脚本</h2></div>
+            <button id="copy-pine" class="icon-button" type="button">复制脚本</button>
+          </div>
+          <pre><code id="pine-code">载入中…</code></pre>
+          <p class="panel-note">strategy.entry/close 只供 TradingView Broker Emulator 回测；外部效果只有带配置指纹的报警消息。内部按 bps 估算滑点，该 bps 不会自动应用为 TradingView 的 tick 滑点。</p>
+        </article>
+
+        <article class="panel webhook-panel">
+          <div class="panel-head compact"><div><p class="section-kicker">WEBHOOK INBOX</p><h2>报警接收器</h2></div><button id="refresh-alerts" class="icon-button" type="button">刷新</button></div>
+          <label class="field webhook-field" for="webhook-url">本地测试 URL</label>
+          <div class="copy-row"><input id="webhook-url" aria-label="Webhook URL" readonly><button id="copy-webhook" type="button">复制</button></div>
+          <div class="webhook-actions">
+            <button id="test-webhook" class="secondary-button" type="button">发送测试报警</button>
+            <small>接收后只写入报警 Inbox，不产生订单。</small>
+          </div>
+          <ol id="alert-log" class="alert-log"><li class="empty">暂无报警</li></ol>
+        </article>
+      </section>
+    </main>
+
+    <footer><span>Signal Desk MVP</span><span>研究与工程验证用途 · 非投资建议</span></footer>
+    <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
