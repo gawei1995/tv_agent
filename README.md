@@ -131,4 +131,4 @@ TradingView 可以在其网站内为图表、Pine、Strategy Tester 和 Alert �
 
 `POST /api/backtest` 必须回传最近一次 `/api/bootstrap` 或成功回测响应中的 `state_revision`，并标记 `data_source` 为 `deterministic_demo` 或 `user_supplied`，以防 Dashboard 与 MCP 并发覆盖。
 
-完整的后续架构、风控和演进路线见 [系统架构设计](docs/architecture.md)。
+完整的后续架构、风控和演进路线见 [系统架构设计](docs/architecture.md)。换电脑继续开发时，直接执行 [迁移到另一台电脑 SOP](docs/migrate-to-another-computer.md)。
